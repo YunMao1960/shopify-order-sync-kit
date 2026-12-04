@@ -1,0 +1,38 @@
+{
+  "name": "Flow Workbench | Shopify order revisions to Google Sheets",
+  "flow": [
+    {
+      "id": 1, "module": "gateway:CustomWebHook", "version": 1,
+      "parameters": {"maxResults": 1}, "mapper": {},
+      "metadata": {"designer": {"x": 0, "y": 0, "name": "Receive order revision"}}
+    },
+    {
+      "id": 2, "module": "google-sheets:updateRow", "version": 2,
+      "parameters": {},
+      "mapper": {
+        "mode": "select", "from": "drive", "spreadsheetId": "", "sheetId": "Events",
+        "includesHeaders": true, "rowNumber": "{{1.row_number}}",
+        "valueInputOption": "RAW",
+        "values": {
+          "0": "{{1.order_key}}", "1": "{{1.order_name}}", "2": "{{1.created_utc}}",
+          "3": "{{1.changed_utc}}", "4": "{{1.payment}}", "5": "{{1.fulfillment}}",
+          "6": "{{1.amount}}", "7": "{{1.currency}}", "8": "{{1.work_status}}",
+          "9": "{{1.review}}", "10": "{{1.revision}}"
+        }
+      },
+      "metadata": {"designer": {"x": 280, "y": 0, "name": "Write reserved Events row"}}
+    },
+    {
+      "id": 3, "module": "gateway:WebhookRespond", "version": 1, "parameters": {},
+      "mapper": {"status": "200", "body": "stored:{{1.revision}}",
+                 "headers": [{"key": "Content-Type", "value": "text/plain"}]},
+      "metadata": {"designer": {"x": 560, "y": 0, "name": "Confirm the Sheets write"}}
+    }
+  ],
+  "metadata": {
+    "version": 1, "instant": true,
+    "scenario": {"roundtrips": 1, "maxErrors": 3, "autoCommit": true,
+                 "sequential": false, "dataloss": false, "dlq": false},
+    "designer": {"orphans": []}
+  }
+}

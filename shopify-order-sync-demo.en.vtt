@@ -1,0 +1,26 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:02.750
+The development-store order appears as #1001 on the Orders tab.
+
+00:00:02.750 --> 00:00:05.500
+The test order is paid and unfulfilled. Its work status is TO_FULFILL.
+
+00:00:05.500 --> 00:00:07.917
+The operator marks one synthetic item as fulfilled in the development store.
+
+00:00:07.917 --> 00:00:10.500
+Shopify records the fulfillment on the same order.
+
+00:00:10.500 --> 00:00:13.500
+The order now shows a fulfillment for the zero-value test item.
+
+00:00:13.500 --> 00:00:23.667
+A rejected delivery is retried. Watch row 2 change to FULFILLED.
+
+00:00:23.667 --> 00:00:25.500
+History shows the initial order write and the later fulfillment update.
+
+00:00:25.500 --> 00:00:30.417
+The webhook, Sheets write and response each used one credit in this run.
+

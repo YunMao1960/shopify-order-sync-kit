@@ -1,0 +1,115 @@
+Flow Workbench
+Shopify Order Sync Kit  |  Installation guide  |  Tested 4 December 2026
+
+Keep one current row per Shopify order in Google Sheets.
+
+A store operator sees the same order twice after a network timeout. Deleting a row by hand can remove a genuine fulfillment update. This kit assigns each distinct snapshot a permanent Events row. A retry writes to that same row. A second tab shows the most recent snapshot for each Shopify order ID.
+
+On 4 December 2026, a real development-store order reached a private Google Sheet through the imported Make Free scenario. The first write put #1001 in Orders row 2. Reading it again added zero rows. After fulfillment and a test connection failure, the same Orders row changed to FULFILLED and Events retained both revisions. The original import exposed a conflict between sequential processing and the custom response. This blueprint includes the corrected setting. Play shopify-order-sync-demo.mp4 for the 30-second public edit of the real screen recording. This kit combines a local Python collector, a Make scenario and your own Google Sheet. It is designed for store operators with an app and store in the same Shopify organization.
+
+1. Replay the example
+
+Extract the entire ZIP into a new folder. With Python 3.10 or later, open a terminal there and run:
+
+    python offline_demo.py --export my-events.json
+
+On Windows, py -3 can replace python. The test starts two simulated provider endpoints on a single temporary loopback server, uses a temporary SQLite database and closes both on exit. No API credentials, real customer data or internet access are required. To execute the same view function used by Google Sheets, use Node.js 18 or later:
+
+    node check-view.cjs my-events.json
+
+The six fixture records produce five distinct revisions. One revision lacks an order ID and stays in Events for review. The Orders view contains #1001 FULFILLED, #1002 REVIEW and #1003 CANCELLED. The receipt-loss test sends one extra delivery to the same row. Run the commands above to inspect the fixture results on your own computer. The synthetic input and the example output in demo-events.json can be inspected directly.
+
+2. Prepare the destination in a private Google spreadsheet
+
+Create a new, empty spreadsheet for one store. Name the first tab Events and the second Orders. Paste this tab-separated header into A1 on both tabs:
+
+order_key	order_name	created_utc	changed_utc	payment	fulfillment	amount	currency	work_status	review	revision
+
+Open Extensions > Apps Script. Paste CurrentOrders.gs into the bound script and save it. In Orders!A2 enter:
+
+    =FW_ORDERS(Events!A2:K)
+
+Keep the spill area empty. Apply a filter view on Orders to see REVIEW or TO_FULFILL. Filter Events for a nonempty review field to include records lacking an ID. Use RAW input in Make so timestamps, exact decimal amounts and IDs retain their original text. Totals across currencies require a separate analysis.
+
+Events is machine-owned. Keep row 1 as the header, reserve the rows below it, and add blank rows at the bottom before reaching the grid limit. Use filter views for sorting. Physical sorting, deleting or inserting rows changes the collector's reserved addresses. Use a new sheet and webhook with a fresh state database.
+
+3. Import the Make scenario
+
+On Make Free, create an empty scenario. Open the scenario menu in the builder, select Import blueprint, choose shopify-orders.blueprint.json and save. This file contains three modules. After import, click each unbound module and attach your own webhook, Google connection and spreadsheet. CONNECTIONS-EXAMPLE.txt lists the required local settings with a placeholder for each value.
+
+• Custom webhook. Create a new hook with API key authentication. Use a long random key and keep both the key and URL private. Request body type is ordinary, parsed JSON. To define the incoming fields, use the data structure generator with webhook-shape.json, or use Run once / Detect new values in the hook editor and send the example to that hook. During hook training leave only the trigger listening, or use an isolated training sheet. The supplied payload is labelled as test data and uses row 2.
+• Google Sheets > Update a Row. Authorize the Google account that owns the sheet. Select the new spreadsheet, Events, and a table with headers. The row number maps to row_number. Use RAW as the value input option. A–K map in the exact order shown in the header, from order_key through revision. Changing the selected spreadsheet can clear mappings. Reopen the module and verify every column before saving.
+• Webhooks > Webhook response. Set status 200, content type text/plain and body stored: immediately followed by the mapped revision from module 1. The response comes after the successful write. A plain Accepted response is treated as pending.
+
+Use one instant scenario. In Scenario settings, leave Sequential processing off so Make can send the custom receipt after writing the row. Use one collector and one state file for the destination. The collector assigns each revision its own row before sending it and reuses that row on retry. Keep automatic billing off. In History, record actual credits per run and any module breakdown shown. The planning estimates are 1 credit for the webhook, 1 for the Sheets write and 1 for the response. An unchanged revision filtered locally makes no delivery. A transport retry may incur another run. Local reads, SQLite and the Sheets custom function do not call Make.
+
+At 250 attempts per rolling 31 days, the scenario budgets 750 credits at 3 per attempt. Free provides 1,000 monthly credits across the organization. Other scenarios, hook training and manual tests share that pool and bypass the local counter. Lower --limit when necessary. Denied or failed calls still count against the local attempt budget.
+
+Make Free measurements, 4 December 2026. New order: 3 credits, 525 B. Fulfillment recovery: 3 credits, 522 B. The webhook, Sheets write and webhook response each used 1 credit in both executions. An earlier mapping probe used another 3 credits, 484 B. Scenario usage totalled 9 credits. The unchanged order and the intentionally rejected webhook key added no history entry or credits. Local attempt limits still count an outbound request rejected at ingress. A failure after a module starts can consume credits.
+
+4. Authorize the source and run a real acceptance test
+
+Use an owned Shopify dev store and a custom app in the same organization. Shopify Dev Dashboard > Stores > Create store > Dev store. In Apps, create or select your own app, request read_orders, release its version and install it on that dev store. If Shopify requires protected customer data access for order resources, use the official access flow for your app. This query requests only order fields, without buyer names, email or shipping addresses. Standard order access normally covers orders created in the most recent 60 days. This kit targets that window.
+
+The Make-native Shopify connector documents a paid Shopify account requirement. This kit instead reads an owned development store through Shopify's GraphQL Admin API and the client credentials grant. It exchanges the client ID and secret for a short-lived token per sync. A store owned by another organization requires a different authorization flow and is outside this version.
+
+In the Dev Dashboard interface used on 4 December 2026, the Apps list offers an actions menu on the app's row. Choose Install app there, select the dedicated dev store by its exact myshopify.com hostname, then review Shopify's installation permissions. This route opens the test installation screen without choosing a distribution method. A non-embedded collector can use Shopify's default app home at https://shopify.dev/apps/default-app-home and leave the redirect URL blank.
+
+The installed app initially received a token, but Shopify denied the Order object despite the read_orders scope. In the Dev Dashboard, open the app's Settings > Protected customer data. For the owned development store, configure level 1 access for the genuine store-management use. This resolved the error in our test. The app requested no level 2 contact or address fields. Review the access rules separately for other app distributions.
+
+Use Shopify's test payment gateway or test mode. Create a test order. In the Make dev scenario, enable the instant trigger so it can accept more than one delivery. Start with a new private Events sheet, a dedicated hook and a new local state file. Run the following command with a UTC start time before the test order and within the permitted order history:
+
+    python orders.py sync --state store.sqlite --since YYYY-MM-DDT00:00:00Z --limit 10
+
+Replace YYYY-MM-DD. Interactive entry prompts for FW_SHOP (your original store hostname ending in .myshopify.com), FW_MAKE_WEBHOOK, FW_CLIENT_ID, FW_CLIENT_SECRET and FW_MAKE_KEY. Secret inputs do not echo. The same names may be supplied through a private process environment. Only the shop host and webhook identifier hash are represented by the local binding digest. No credentials are included in this kit.
+
+The collector leaves two minutes for indexing and rechecks a ten-minute overlap. Once the test order is at least two minutes old, run again:
+
+    python orders.py sync --state store.sqlite --limit 10
+    python orders.py log --state store.sqlite
+
+Check one Make History ID, the Events row, the Orders row and an ACK in the local log. Run again on the unchanged order. Events and Orders counts should stay the same. Fulfill the test order in the dev store, allow for the indexing margin, then sync again. Expect one additional Events row and an updated status on the same logical order in Orders. Disable the test scenario after acceptance if no collector is scheduled.
+
+5. Recovery and maintenance
+
+Start, stop and resume
+The sync command runs once, drains pending deliveries, reads Shopify and exits. No scheduled task was installed. Closing a finished command leaves the collector stopped. With the computer asleep or powered off, no new orders are collected. A request already accepted by Make may still finish in the cloud.
+
+For a clean stop, let the current sync finish and leave it stopped. To interrupt it immediately, press Ctrl+C once. Keep the database, its directory and the same dedicated spreadsheet. To suspend the cloud side as well, turn the test scenario OFF and inspect its history and pending webhook queue. To resume, enable the same test scenario, wake the computer and run:
+
+    python orders.py sync --state store.sqlite --limit 10
+    python orders.py log --state store.sqlite
+
+Use the original absolute path to store.sqlite if the terminal's working directory has changed. Resume without --since. The collector replays pending rows and uses the last completed window with an overlap. If a delivery finished in Make after the interruption, the collector writes the same reserved row on retry. Shopify returns the current accessible state of each order. Changes that happened between polls can collapse into one snapshot, and a long outage can exceed the store's accessible order history.
+
+Token renewal and its evidence
+The Shopify client credentials grant uses a new token request with the app's client ID and secret. Shopify documents a 24-hour lifetime. Each sync obtains a grant for its reads. On a Shopify HTTP 401 during pagination the collector requests a token again and retries the same page once. A second rejection ends the run. See TOKEN_GRANTED for the returned lifetime, TOKEN_RETRY for a 401, and ORDER_PAGE_READ for a successful query. Credentials and token values are omitted from these entries.
+
+In the live renewal test, two client-credentials grants returned different token values and each reported 86,399 seconds of validity. Each token read the same fulfilled #1001 by its Shopify ID. The second read completed at 10:33:08 UTC on 4 December, before the first token's expiry. Natural expiry and a real mid-page Shopify 401 were outside this observation. The offline replay tests the mid-page retry. To reproduce a post-expiry observation, retain the UTC grant time and returned lifetime, then obtain another grant and read the known order by ID after that boundary. A successful read of an unchanged order needs no Make delivery.
+
+To check a real interruption without changing account access, pause the collector and stop the test scenario. Update a synthetic order in Shopify, then enable the same scenario and resume with the same database. For a transport-failure test, use an invalid test webhook API key for one pending delivery, record the rejection, restore the correct key and retry. Record any requests that reached Make separately in History and use its measured credits.
+
+A failed API page leaves the previous completed-window watermark intact. Previously staged rows survive a crash. A write without the expected receipt remains pending. Resolve the error in Make History and retry with the same database. A Sheets row-limit error requires additional empty rows in Events. An unusable authorization requires reauthorizing the affected account. Check the scope and version for GraphQL access failures.
+
+Keep the database on local disk and back it up together with a record of its destination sheet and hook. A process lock prevents two collectors using the same state path at once. Use one writer per Events tab. If the full matching state is lost or an old backup is restored, rebuild in a fresh sheet with a fresh hook and a deliberate --since date. An old database can allocate already-occupied rows on the original sheet.
+
+The collector orders queries by last update time. Two conflicting snapshots with the same timestamp produce a review flag. For intake or maintenance far behind the data, reconcile the relevant accessible period against Shopify before relying on totals. Missing IDs and malformed amounts remain visible in Events. Corrections in Shopify become new revisions on the next collection.
+
+FAQ
+
+Does the kit need a paid server or a paid API? This version uses the local computer, the free Make scenario and an owned development store for testing. The computer must be awake when a sync runs. A live merchant store can have its own Shopify subscription.
+
+Does this process payments or edit Shopify? The app requests read_orders. The pipeline reads and classifies the source orders.
+
+Where can I see the audit trail? Use the local log command for attempts, acknowledgments, duplicates and errors, Make History for provider runs, and Events for immutable snapshots. Keep projected credits separate from measured credits.
+
+Official references
+https://help.make.com/blueprints
+https://apps.make.com/gateway
+https://apps.make.com/google-sheets
+https://apps.make.com/shopify
+https://help.make.com/credits
+https://shopify.dev/docs/apps/build/stores/development-stores
+https://shopify.dev/docs/apps/build/authentication-authorization/client-credentials-grant
+https://shopify.dev/docs/apps/launch/protected-customer-data
+https://shopify.dev/docs/api/admin-graphql/2026-10/queries/orders

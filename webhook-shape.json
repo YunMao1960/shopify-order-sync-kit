@@ -1,0 +1,14 @@
+{
+  "order_key": "gid://shopify/Order/999999",
+  "order_name": "TEST HEADER MAPPING",
+  "created_utc": "2026-01-01T10:00:00.000000Z",
+  "changed_utc": "2026-01-01T10:01:00.000000Z",
+  "payment": "PAID",
+  "fulfillment": "UNFULFILLED",
+  "amount": "0.00",
+  "currency": "USD",
+  "work_status": "TO_FULFILL",
+  "review": "",
+  "revision": "schema-training-example-only",
+  "row_number": 2
+}

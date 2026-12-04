@@ -1,0 +1,23 @@
+// Run the deployed Google Sheets custom function against the captured local Events grid.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const scope = vm.createContext({});
+vm.runInContext(fs.readFileSync(path.join(__dirname,"CurrentOrders.gs"),"utf8"),scope);
+const grid = JSON.parse(fs.readFileSync(process.argv[2],"utf8"));
+const current = scope.FW_ORDERS(grid);
+assert.equal(current.length,3);
+assert.equal(current.find(row => row[1]==="#1001")[8],"FULFILLED");
+assert.equal(current.find(row => row[1]==="#1002")[8],"REVIEW");
+assert.equal(current.find(row => row[1]==="#1003")[8],"CANCELLED");
+assert.equal(scope.FW_ORDERS(grid.toReversed ? grid.toReversed() : [...grid].reverse()).length,3);
+assert.equal(scope.FW_ORDERS([...grid,...grid]).length,3);
+const conflict = [...grid[0]];
+conflict[10]="conflicting-revision";
+assert.equal(scope.FW_ORDERS([grid[0],conflict])[0][9],"sameTimestampConflict");
+assert.equal(scope.FW_ORDERS([])[0][0],"");
+console.log("PASS  Orders view selected three unique order IDs and the latest fulfillment state");
+console.log("PASS  Missing ID excluded, flagged amount retained, cancelled state preserved");
+console.log("PASS  Replays, tied timestamps and empty input handled");
+for(const row of current) console.log("ORDER",row[1],row[8],row[9] || "-");

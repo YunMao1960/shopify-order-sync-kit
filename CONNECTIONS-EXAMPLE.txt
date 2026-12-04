@@ -1,0 +1,18 @@
+Shopify Order Sync Kit
+Connection worksheet
+
+When orders.py prompts you, enter values from your own accounts. The labels
+below explain what belongs in each prompt. This file is a reference sheet.
+The collector reads interactive input or its process environment.
+
+FW_SHOP             <YOUR_ORIGINAL_STORE_HOSTNAME>.myshopify.com
+FW_MAKE_WEBHOOK     <YOUR_HTTPS_CUSTOM_WEBHOOK_URL_FROM_MAKE>
+FW_CLIENT_ID        <YOUR_INSTALLED_SHOPIFY_APP_CLIENT_ID>
+FW_CLIENT_SECRET    <YOUR_INSTALLED_SHOPIFY_APP_CLIENT_SECRET>
+FW_MAKE_KEY         <YOUR_CUSTOM_WEBHOOK_API_KEY>
+
+In Make, attach your own Custom webhook, select your Google connection, choose
+your private spreadsheet and the Events tab, and check the 11 column mappings.
+Use one local state file per store and destination. Store your local database
+outside public folders and retain it when restarting the same installation.
+See START-HERE.txt for the full setup and recovery commands.
