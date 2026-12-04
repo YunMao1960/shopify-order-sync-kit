@@ -1,19 +1,18 @@
 # Shopify Order Sync Kit
 
-Keep one current Google Sheets row per Shopify order. A Python collector on your computer reads an owned Shopify store and sends changed snapshots to a Make webhook. Make writes each snapshot to a reserved row on the **Events** tab. The **Orders** tab shows the latest known version for each Shopify order ID.
+Keep one current Google Sheets row per Shopify order, including after a retry or fulfillment update.
 
-The kit is for store operators who can install a read-only Shopify app, connect their own private Google Sheet to Make and run Python locally. [Toolkit and download](https://sites.google.com/view/flow-workbench/toolkit?utm_source=github&utm_medium=referral&utm_campaign=shopify_order_sync_kit) · [Installation tutorial](https://sites.google.com/view/flow-workbench/tutorial?utm_source=github&utm_medium=referral&utm_campaign=shopify_order_sync_kit) · [30-second demo](https://drive.google.com/file/d/1jsYcjjltdHwIhs74--rHsDpP34M7v8sz/view?usp=drivesdk)
+[**Download the complete kit (.zip, v1.0.1)**](https://github.com/YunMao1960/shopify-order-sync-kit/releases/download/v1.0.1/shopify-order-sync-kit.zip) · [SHA-256 checksum](https://github.com/YunMao1960/shopify-order-sync-kit/releases/download/v1.0.1/SHA256SUMS.txt) · [Watch the 30-second live test](https://drive.google.com/file/d/1jsYcjjltdHwIhs74--rHsDpP34M7v8sz/view?usp=drivesdk)
 
-## See the result locally
-
-Extract the kit or clone this repository. Run the synthetic example from its root using Python 3.10 or later. The optional second command uses Node.js 18 or later to check the same view function that runs in Google Sheets.
+**Try it offline, without accounts or credentials.** Unzip the download, open a terminal in the extracted folder and run the following with Python 3.10 or later. The demo uses synthetic orders and runs entirely on your computer.
 
 ```sh
 python offline_demo.py --export local-demo-events.json
-node check-view.cjs local-demo-events.json
 ```
 
-The fixture shows one current row for each identifiable order. Order #1001 ends fulfilled. Order #1002 is flagged for review. The record with no ID stays in Events. This replay uses local loopback services.
+**For a live connection**, you need local Python 3.10+, your own Shopify development store and an app owned by that same Shopify organization, a Make account, and a Google account with a private Sheet. Keep your computer awake and online while collecting. The collector sends changed snapshots to Make. Make writes each revision to a reserved **Events** row, and **Orders** shows one current row per identifiable order. [Project page](https://sites.google.com/view/flow-workbench/toolkit?utm_source=github&utm_medium=referral&utm_campaign=shopify_order_sync_kit) · [Installation tutorial](https://sites.google.com/view/flow-workbench/tutorial?utm_source=github&utm_medium=referral&utm_campaign=shopify_order_sync_kit)
+
+To inspect the offline result, run `node check-view.cjs local-demo-events.json` with Node.js 18 or later. The fixture shows #1001 fulfilled and #1002 flagged for review. The record with no ID stays in Events.
 
 ## Connect your own accounts
 
@@ -48,3 +47,7 @@ Each completed delivery used one credit for the trigger, one for the Sheets writ
 ## Feedback
 
 Share the affected module and a redacted error message when reporting a setup issue. [Flow Workbench feedback](https://docs.google.com/forms/d/e/1FAIpQLSd4HrMg0nAeqpEX5HCsqZjhfRsRV1kB1q6ojM29CD9YYviHag/viewform)
+
+## License
+
+The original collector, offline replay and spreadsheet view scripts are available under the [MIT License](LICENSE). See [license scope and third-party notices](LICENSE-SCOPE.md) for the covered files and the terms for other kit materials.
