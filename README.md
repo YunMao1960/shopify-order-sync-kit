@@ -19,6 +19,9 @@ The fixture shows one current row for each identifiable order. Order #1001 ends 
 
 1. Create a private Google Sheet with **Events** and **Orders** tabs. Copy the 11 headers from the installation guide, add `CurrentOrders.gs` in Extensions → Apps Script, then put `=FW_ORDERS(Events!A2:K)` in Orders cell A2.
 2. Import `shopify-orders.blueprint.json` in Make. Create your own API-key-protected webhook, authorize Google Sheets and select your **Events** tab. Check the RAW column mappings and keep sequential processing off so the scenario can return its write receipt. [Public Make scenario](https://us2.make.com/public/shared-scenario/1PL4jclP68k/shopify-order-sync-kit)
+
+   Need a Make account? I may earn a commission if you sign up through this link and later purchase a paid Make plan. [Sign up for Make](https://www.make.com/en/register?pc=flowworkbench&affiliateSource=github_shopify)
+
 3. Install a `read_orders` app in a Shopify development store owned by the same organization as the app. Configure protected order-data access for your use. Use a synthetic order to test your setup.
 4. Enable the instant scenario and run the first sync from a computer with internet access. Replace the example date with the UTC start of your own test window. The collector prompts for the five values described in the connection worksheet. [Connection worksheet](CONNECTIONS-EXAMPLE.txt)
 
@@ -42,8 +45,6 @@ In a development store on 4 December 2026, a zero-value order reached Orders row
 
 Each completed delivery used one credit for the trigger, one for the Sheets write and one for the response. An additional setup probe used three credits, bringing the full test session to nine. Check your own Make history for failed or repeated runs that enter the scenario.
 
-## Make signup and feedback
-
-I may earn a commission if you sign up through this link and later purchase a paid Make plan. [Sign up for Make](https://www.make.com/en/register?pc=flowworkbench&affiliateSource=github_shopify)
+## Feedback
 
 Share the affected module and a redacted error message when reporting a setup issue. [Flow Workbench feedback](https://docs.google.com/forms/d/e/1FAIpQLSd4HrMg0nAeqpEX5HCsqZjhfRsRV1kB1q6ojM29CD9YYviHag/viewform)
